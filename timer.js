@@ -29,3 +29,32 @@ $('demo').onclick=async()=>{if(busy||running)return;const c=config();if(!c){$('s
 $('volume').oninput=()=>{updateVolume();save()};$('sound').onchange=()=>{updateVolume();save()};for(const k of ['work','rest','count'])$(k).onchange=()=>{if(config()){save();if(!started||done)reset();}else $('status').textContent='ENTER VALID MM:SS TIMES AND ROUND COUNT';};
 async function exitTV(){app.classList.remove('tv');if(document.fullscreenElement)try{await document.exitFullscreen()}catch{}}
 $('tv').onclick=async()=>{app.classList.add('tv');try{await app.requestFullscreen()}catch{} };$('exit').onclick=exitTV;document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)app.classList.remove('tv')});document.addEventListener('keydown',ev=>{if(['INPUT','BUTTON'].includes(ev.target.tagName)||ev.repeat)return;if(ev.code==='Space'){ev.preventDefault();toggle();}if(ev.key==='Escape'&&app.classList.contains('tv'))exitTV();});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&running){if(wake?.released)wake=null;keepAwake();}});updateVolume();render();
+
+// Remote bridge: the TV owns all timer and audio state. No Spotify data is exposed.
+window.studioTimer = Object.freeze({
+  snapshot() { return {phase, round, left: running ? Math.max(0, deadline-performance.now()) : left, running, started, done, busy, work:$('work').value, rest:$('rest').value, count:$('count').value, volume:Number($('volume').value), sound:$('sound').checked, audioReady:!!ctx && ctx.state==='running'}; },
+  async prepareAudio() { await unlock(); return !!ctx && ctx.state==='running'; },
+  async command(name, value) {
+    if (busy) throw new Error('Timer busy; try again.');
+    if (name==='start' || name==='pause') {
+      if (name==='start' && !running) {
+        if ($('sound').checked && (!ctx || ctx.state!=='running')) throw new Error('Enable audio on the TV first.');
+        await toggle();
+      } else if (name==='pause' && running) await toggle();
+    } else if (name==='reset') reset();
+    else if (name==='skip') { if (started&&!done) $('skip').click(); }
+    else if (name==='configure') {
+      if (started&&!done) throw new Error('Reset the session before changing durations.');
+      if (!value || typeof value.work!=='string' || typeof value.rest!=='string' || !Number.isFinite(parse(value.work)) || parse(value.work)<1000 || !Number.isFinite(parse(value.rest)) || !Number.isInteger(value.count) || value.count<0 || value.count>999) throw new Error('Invalid round or rest duration / count.');
+      $('work').value=value.work; $('rest').value=value.rest; $('count').value=String(value.count); save(); reset();
+    } else if (name==='audio') {
+      if (!value || typeof value.sound!=='boolean' || !Number.isInteger(value.volume) || value.volume<0 || value.volume>100) throw new Error('Invalid audio settings.');
+      $('sound').checked=value.sound; $('volume').value=String(value.volume); updateVolume(); save();
+    } else if (name==='test') {
+      if(running) throw new Error('Pause before testing.');
+      if(!ctx || ctx.state!=='running') throw new Error('Enable audio on the TV first.');
+      silence(); signal('end');
+    } else throw new Error('Unknown command.');
+    return this.snapshot();
+  }
+});

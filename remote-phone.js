@@ -1,0 +1,44 @@
+(() => {
+  'use strict';
+  const $=id=>document.getElementById(id), R=window.StudioRemote, params=new URLSearchParams(location.hash.slice(1));
+  const id=params.get('id'),key=params.get('key');
+  let peer,conn,epoch=0,snapshot=null,received=0,pending=null,dirty=false,audioDirty=false;
+  const status=s=>{$('phone-status').textContent=s;};
+  const pad=n=>String(n).padStart(2,'0');
+  function controls(){
+    const usable=!!snapshot&&!!conn?.open&&performance.now()-received<2500&&!pending;
+    const locked=!usable||snapshot.busy||(snapshot.started&&!snapshot.done);
+    $('phone-start').disabled=!usable||snapshot.busy;$('phone-start').textContent=snapshot?.running?'PAUSE':snapshot?.started&&!snapshot.done?'RESUME':'START';
+    $('phone-reset').disabled=!usable||snapshot.busy;$('phone-skip').disabled=!usable||snapshot.busy||!snapshot.started||snapshot.done;
+    for(const k of ['work','rest','count','apply'])$('phone-'+k).disabled=locked;
+    for(const k of ['sound','volume','audio'])$('phone-'+k).disabled=!usable||snapshot.busy;
+    $('phone-test').disabled=!usable||snapshot.busy||snapshot.running;
+  }
+  function show(s){snapshot=s;received=performance.now();if(!dirty){$('phone-work').value=s.work;$('phone-rest').value=s.rest;$('phone-count').value=s.count;}if(!audioDirty){$('phone-sound').checked=s.sound;$('phone-volume').value=s.volume;}controls();}
+  function close(message){epoch++;const p=peer,c=conn;peer=conn=null;snapshot=null;pending=null;dirty=audioDirty=false;try{c?.close();p?.destroy();}catch{}status(message);$('reconnect').disabled=false;controls();}
+  async function connect(){
+    close('Connecting…');const current=epoch;$('reconnect').disabled=true;
+    if(!id||!id.startsWith('studio210-')||!R.valid(id.slice(10))||!R.valid(key)){close('Invalid pairing link. Enable remote on the TV and open its link.');return;}
+    try{const Peer=await R.load();if(current!==epoch)return;peer=new Peer();
+      peer.on('open',()=>{if(current!==epoch)return;const c=conn=peer.connect(id,{reliable:true,serialization:'json'});
+        c.on('open',()=>{if(current===epoch)c.send({type:'hello',key});});
+        c.on('data',m=>{if(current!==epoch||!m?.state)return;if(m.type==='state'||m.type==='ack'){
+          if(m.type==='ack'&&pending?.id===m.id){if(!m.error){if(pending.name==='configure')dirty=false;if(pending.name==='audio')audioDirty=false;}pending=null;status(m.error||'Connected to TV');}
+          else if(!snapshot)status('Connected to TV');show(m.state);$('reconnect').disabled=false;
+        }});
+        c.on('close',()=>{if(current===epoch)close('Disconnected. Reconnect or get a new TV link.');});
+        c.on('error',()=>{if(current===epoch)close('Connection failed. Check Wi-Fi and reconnect.');});
+      });
+      peer.on('error',()=>{if(current===epoch)close('Unable to connect. Check Wi-Fi or pairing link.');});
+      setTimeout(()=>{if(current===epoch&&!snapshot)close('Pairing timed out. Is the TV remote enabled?');},15000);
+    }catch(e){if(current===epoch)close(e.message);}
+  }
+  function command(name,value){if(!snapshot||!conn?.open||pending||performance.now()-received>=2500)return;const cmd=R.random();pending={id:cmd,name,time:performance.now()};controls();try{conn.send({type:'command',id:cmd,name,value});}catch{close('Connection lost. Reconnect.');}}
+  $('reconnect').onclick=connect;$('phone-start').onclick=()=>command(snapshot.running?'pause':'start');$('phone-skip').onclick=()=>command('skip');$('phone-reset').onclick=()=>{if(confirm('Reset the TV timer?'))command('reset');};
+  for(const k of ['work','rest','count'])$('phone-'+k).oninput=()=>dirty=true;
+  for(const k of ['sound','volume'])$('phone-'+k).oninput=()=>audioDirty=true;
+  $('phone-apply').onclick=()=>command('configure',{work:$('phone-work').value.trim(),rest:$('phone-rest').value.trim(),count:$('phone-count').value.trim()===''?null:Number($('phone-count').value)});
+  $('phone-audio').onclick=()=>command('audio',{sound:$('phone-sound').checked,volume:Number($('phone-volume').value)});$('phone-test').onclick=()=>command('test');
+  function frame(){if(snapshot){const age=performance.now()-received;if(age>6000){close('TV not responding. Reconnect.');}else{if(pending&&performance.now()-pending.time>5000){pending=null;status('Command not confirmed. Check TV before retrying.');}const s=Math.ceil(Math.max(0,snapshot.left-(snapshot.running?age:0))/1000);$('remote-clock').textContent=pad(Math.floor(s/60))+':'+pad(s%60);$('remote-phase').textContent=snapshot.done?'COMPLETE':snapshot.started&&!snapshot.running?'PAUSED · '+snapshot.phase:snapshot.phase;$('remote-phase').style.color=snapshot.phase==='REST'?'#ef8585':'#b7efbd';$('remote-round').textContent=snapshot.phase==='REST'?'NEXT ROUND '+pad(snapshot.round+1):'ROUND '+pad(snapshot.round)+' / '+(Number(snapshot.count)?pad(snapshot.count):'∞');controls();}}else{$('remote-clock').textContent='--:--';$('remote-phase').textContent='STANDBY';$('remote-round').textContent='WAITING FOR TV';}requestAnimationFrame(frame);}
+  requestAnimationFrame(frame);connect();
+})();

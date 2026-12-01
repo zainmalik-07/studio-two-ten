@@ -1,6 +1,6 @@
 # Studio Two Ten — BJJ round timer
 
-A dependency-free static website. No npm, backend or external audio files required.
+A static website. No npm, self-hosted backend or external audio files required. Optional remote uses PeerJS.
 
 ## Run locally
 
@@ -38,7 +38,7 @@ Open `https://YOUR-USERNAME.github.io/studio-two-ten-timer/` on the gym's TV or 
 
 ## Deployment notes
 
-Use a foreground browser tab. Browser background throttling or device sleep can delay or omit audio cues; expired cues are not replayed. Use at least 5 seconds of rest to avoid overlapping signals. Zero rest schedules the start sound after the end buzzer while the next round timer begins immediately. Test audio at moderate speaker volume before increasing it. Smart TV browsers may not support all APIs; Chrome/Chromium on an HDMI-connected computer is recommended. No official logo supplied; the wordmark is a placeholder. The app has no remote phone control or service worker. A local copy can run without internet.
+Use a foreground browser tab. Browser background throttling or device sleep can delay or omit audio cues; expired cues are not replayed. Use at least 5 seconds of rest to avoid overlapping signals. Zero rest schedules the start sound after the end buzzer while the next round timer begins immediately. Test audio at moderate speaker volume before increasing it. Smart TV browsers may not support all APIs; Chrome/Chromium on an HDMI-connected computer is recommended. No official logo supplied; the wordmark is a placeholder. The app has no service worker. A local copy can run without internet.
 
 ## Spotify Now Playing (v1.1)
 
@@ -46,10 +46,23 @@ Optional read-only integration. The timer works without Spotify. No backend or c
 
 1. Register an app at https://developer.spotify.com/dashboard (subject to Spotify developer eligibility and access limits). Enable Web API and register the exact redirect URI `https://zainmalik-07.github.io/studio-two-ten/`.
 2. Replace `YOUR_SPOTIFY_CLIENT_ID` in `spotify.js` with the app's Client ID. Never commit a Client Secret. If hosting elsewhere, update the redirect URI in both places. For local OAuth testing, register an appropriate loopback redirect and use its exact URL in the module.
-3. Copy these five project files into your existing repository and commit/push to main. GitHub Pages redeploys automatically when configured for main.
+3. Copy the project files into your existing repository and commit/push to main. GitHub Pages redeploys automatically when configured for main.
 4. Open the deployed site, select Connect Spotify, and authorise the account before starting a training session (login reloads the page). Play music on that same account on another device.
 5. Track information updates roughly every five seconds, with interpolated progress. Disconnect clears locally saved tokens; revoke app access in Spotify account settings if required. Tokens are stored in this browser's local storage, so use a trusted device and disconnect on shared devices.
 
 Spotify is optional; failures hide the now-playing display and retry independently. Spotify API availability, eligibility and branding requirements apply. The text attribution is provisional; use Spotify's approved brand assets for final distribution. Playback licensing is separate from metadata display. This integration does not play or control music.
 
 Production URL: https://zainmalik-07.github.io/studio-two-ten/
+
+## Mobile remote (v1.2)
+
+This release is an overlay for v1.1: keep your existing `spotify.js` with the configured Client ID. Copy all eight files in this package into the root of your existing repository. No new Spotify configuration is required.
+
+1. Open the TV timer in Chrome/Chromium. Click ENABLE REMOTE on the TV (also unlocks TV audio).
+2. Copy the private pairing link or use Share Link when supported. Send it to the instructor’s phone and open it there.
+3. On the phone use Start/Pause, Skip, Reset, Apply Settings (when idle), Apply Audio or Test Buzzer. The TV plays the sound; phone shows the synchronized countdown.
+4. Enter TV Mode locally on the TV. Keep the TV page open and awake. Disable remote when finished or reload the TV to invalidate the old link. Only one phone can connect at a time. Reconnect on the phone after a network interruption; a TV reload requires a new link.
+
+The optional remote uses PeerJS 1.5.5 from jsDelivr and its free public signalling service to establish a WebRTC encrypted data channel. No Firebase or paid server is required. Use trusted devices, keep the high-entropy pairing link private (anyone with it can control the timer if no phone is connected), and preferably use the same Wi-Fi. Internet access is needed to pair; restrictive Wi-Fi/NAT may require a separate TURN relay or alternate network. Third-party service uptime is not guaranteed. The timer and Spotify do not depend on remote connectivity. The remote does not send Spotify credentials or control Spotify. Browser autoplay restrictions require a local interaction on the TV to enable sound. Fullscreen must be enabled on the TV itself.
+
+Test before training: pair, start, pause, resume, skip to rest, verify 10-second visual and 3-second sound warnings, verify end buzzer, disconnect phone while timer runs, reconnect, reset, apply settings, and disable pairing.
