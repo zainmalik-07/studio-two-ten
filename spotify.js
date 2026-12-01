@@ -1,7 +1,7 @@
 /* Optional Spotify Web API integration. No client secret is needed. */
 (() => {
   'use strict';
-  const CLIENT_ID = 'YOUR_SPOTIFY_CLIENT_ID';
+  const CLIENT_ID = '537e913ecc1544ea90d399a35cea6df3';
   const REDIRECT_URI = 'https://zainmalik-07.github.io/studio-two-ten/';
   const SCOPE = 'user-read-currently-playing';
   const KEY = 'studio210.spotify.v1';
