@@ -66,3 +66,58 @@ This release is an overlay for v1.1: keep your existing `spotify.js` with the co
 The optional remote uses PeerJS 1.5.5 from jsDelivr and its free public signalling service to establish a WebRTC encrypted data channel. No Firebase or paid server is required. Use trusted devices, keep the high-entropy pairing link private (anyone with it can control the timer if no phone is connected), and preferably use the same Wi-Fi. Internet access is needed to pair; restrictive Wi-Fi/NAT may require a separate TURN relay or alternate network. Third-party service uptime is not guaranteed. The timer and Spotify do not depend on remote connectivity. The remote does not send Spotify credentials or control Spotify. Browser autoplay restrictions require a local interaction on the TV to enable sound. Fullscreen must be enabled on the TV itself.
 
 Test before training: pair, start, pause, resume, skip to rest, verify 10-second visual and 3-second sound warnings, verify end buzzer, disconnect phone while timer runs, reconnect, reset, apply settings, and disable pairing.
+
+## v1.4.0 — Training Presets
+
+Introduces a configurable training preset system, allowing instructors to quickly switch between different training formats without manually adjusting timer settings before each session.
+
+### New Features
+
+- Nine built-in training presets covering BJJ, MMA, boxing and fitness intervals.
+- Create, edit, rename and delete custom training presets.
+- Save up to 50 personalised training configurations.
+- One-touch preset loading with automatic timer configuration.
+- Full mobile remote integration for preset management.
+- Real-time preset synchronisation between the main display and mobile remote.
+- Persistent local storage, retaining saved presets across browser sessions.
+- Option to restore default training presets.
+
+### Improvements
+
+- Improved session configuration interface.
+- Configuration protection during active and paused training sessions.
+- Centralised preset management, with the main display acting as the source of truth.
+
+### Compatibility
+
+- Retains existing Spotify integration, QR code pairing, mobile remote functionality and competition audio.
+- No additional backend infrastructure or hosting dependencies required.
+
+---
+
+## v1.3.0 — QR Code Pairing
+
+Introduces QR code pairing for mobile remote control, simplifying the connection process between the main timer display and an instructor's mobile device.
+
+### New Features
+
+- Automatically generated, session-specific QR codes.
+- Instant mobile remote pairing using a smartphone camera.
+- Automatic QR code visibility based on remote connection status.
+- Existing pairing link retained as an alternative connection method.
+- Automatic QR code reappearance following remote disconnection.
+
+### Improvements
+
+- Streamlined mobile remote onboarding experience.
+- Reduced manual interaction required to establish a remote connection.
+- Client-side QR code generation without external QR generation services.
+- Existing private pairing credentials and encrypted WebRTC communication retained.
+- Pairing credentials invalidated when remote access is disabled.
+
+### Compatibility
+
+- Retains all existing timer, Spotify and mobile remote functionality.
+- No additional infrastructure or hosting costs.
+
+
