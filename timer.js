@@ -28,11 +28,11 @@ $('test').onclick=async()=>{if(busy||running)return;busy=true;try{await unlock()
 $('demo').onclick=async()=>{if(busy||running)return;const c=config();if(!c){$('status').textContent='ENTER VALID SESSION SETTINGS';return;}reset();busy=true;try{await unlock();settings=c;phase='REST';round=c.count===1?0:1;left=total=10000;started=running=true;lastSecond=Infinity;deadline=performance.now()+left;signal('end');render();raf=requestAnimationFrame(tick);keepAwake();}finally{busy=false;}};
 $('volume').oninput=()=>{updateVolume();save()};$('sound').onchange=()=>{updateVolume();save()};for(const k of ['work','rest','count'])$(k).onchange=()=>{if(config()){save();if(!started||done)reset();}else $('status').textContent='ENTER VALID MM:SS TIMES AND ROUND COUNT';};
 async function exitTV(){app.classList.remove('tv');if(document.fullscreenElement)try{await document.exitFullscreen()}catch{}}
-$('tv').onclick=async()=>{app.classList.add('tv');try{await app.requestFullscreen()}catch{} };$('exit').onclick=exitTV;document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)app.classList.remove('tv')});document.addEventListener('keydown',ev=>{if(['INPUT','BUTTON'].includes(ev.target.tagName)||ev.repeat)return;if(ev.code==='Space'){ev.preventDefault();toggle();}if(ev.key==='Escape'&&app.classList.contains('tv'))exitTV();});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&running){if(wake?.released)wake=null;keepAwake();}});updateVolume();render();
+$('tv').onclick=async()=>{app.classList.add('tv');try{await app.requestFullscreen()}catch{} };$('exit').onclick=exitTV;document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)app.classList.remove('tv')});document.addEventListener('keydown',ev=>{if(['INPUT','BUTTON','SELECT','TEXTAREA'].includes(ev.target.tagName)||ev.repeat)return;if(ev.code==='Space'){ev.preventDefault();toggle();}if(ev.key==='Escape'&&app.classList.contains('tv'))exitTV();});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&running){if(wake?.released)wake=null;keepAwake();}});updateVolume();render();
 
 // Remote bridge: the TV owns all timer and audio state. No Spotify data is exposed.
 window.studioTimer = Object.freeze({
-  snapshot() { return {phase, round, left: running ? Math.max(0, deadline-performance.now()) : left, running, started, done, busy, work:$('work').value, rest:$('rest').value, count:$('count').value, volume:Number($('volume').value), sound:$('sound').checked, audioReady:!!ctx && ctx.state==='running'}; },
+  snapshot() { return {presets:window.StudioPresets.list(),phase, round, left: running ? Math.max(0, deadline-performance.now()) : left, running, started, done, busy, work:$('work').value, rest:$('rest').value, count:$('count').value, volume:Number($('volume').value), sound:$('sound').checked, audioReady:!!ctx && ctx.state==='running'}; },
   async prepareAudio() { await unlock(); return !!ctx && ctx.state==='running'; },
   async command(name, value) {
     if (busy) throw new Error('Timer busy; try again.');
@@ -47,6 +47,14 @@ window.studioTimer = Object.freeze({
       if (started&&!done) throw new Error('Reset the session before changing durations.');
       if (!value || typeof value.work!=='string' || typeof value.rest!=='string' || !Number.isFinite(parse(value.work)) || parse(value.work)<1000 || !Number.isFinite(parse(value.rest)) || !Number.isInteger(value.count) || value.count<0 || value.count>999) throw new Error('Invalid round or rest duration / count.');
       $('work').value=value.work; $('rest').value=value.rest; $('count').value=String(value.count); save(); reset();
+    } else if (name.startsWith('preset-')) {
+      if (started&&!done) throw new Error('Reset the session before managing presets.');
+      if(name==='preset-apply') {
+        const p=window.StudioPresets.list().find(p=>p.id===value);
+        if(!p) throw new Error('Preset not found');
+        return this.command('configure',{work:p.work,rest:p.rest,count:p.count});
+      }
+      window.StudioPresets.mutate(name,value);
     } else if (name==='audio') {
       if (!value || typeof value.sound!=='boolean' || !Number.isInteger(value.volume) || value.volume<0 || value.volume>100) throw new Error('Invalid audio settings.');
       $('sound').checked=value.sound; $('volume').value=String(value.volume); updateVolume(); save();
@@ -58,3 +66,7 @@ window.studioTimer = Object.freeze({
     return this.snapshot();
   }
 });
+
+const presetUI=window.mountPresetUI({prefix:'',command:async(name,value)=>{await window.studioTimer.command(name,value);syncPresets();},readFields:()=>({work:$('work').value.trim(),rest:$('rest').value.trim(),count:$('count').value.trim()===''?null:Number($('count').value)})});
+function syncPresets(){const s=window.studioTimer.snapshot();presetUI.sync(s.presets,s.busy||(s.started&&!s.done));}
+syncPresets();setInterval(syncPresets,250);
