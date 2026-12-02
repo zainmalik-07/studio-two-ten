@@ -5,10 +5,17 @@
   const status=s=>{$('remote-status').textContent=s;};
   function send(c,data){try{if(c?.open)c.send(data);}catch{}}
   function state(){return T.snapshot();}
+  function clearQR(){ $('remote-qr-panel').hidden=true; $('remote-qr').replaceChildren(); }
+  function showQR(){
+    clearQR();
+    if(!$('remote-link').value)return;
+    try{window.StudioPairingQR.render($('remote-qr'),$('remote-link').value);$('remote-qr-panel').hidden=false;}
+    catch(e){console.warn('QR unavailable; use private pairing link',e);}
+  }
   function disable(message='Remote disabled'){
     epoch++;enabled=false;busy=false;clearInterval(timer);const p=peer,c=connection;peer=connection=secret=null;
     try{c?.close();p?.destroy();}catch{};
-    $('remote-link').value='';$('remote-pairing').hidden=true;$('remote-enable').hidden=false;$('remote-enable').disabled=false;$('remote-disable').hidden=true;status(message);
+    clearQR();$('remote-link').value='';$('remote-pairing').hidden=true;$('remote-enable').hidden=false;$('remote-enable').disabled=false;$('remote-disable').hidden=true;status(message);
   }
   async function enable(){
     if(enabled)return;enabled=true;const current=++epoch;$('remote-enable').disabled=true;$('remote-disable').hidden=false;status('Preparing remote…');
@@ -21,7 +28,7 @@
       p.on('open',id=>{
         if(current!==epoch)return;
         const url=new URL('remote.html',location.href);url.hash=new URLSearchParams({id,key:secret}).toString();
-        $('remote-link').value=url.href;$('remote-pairing').hidden=false;$('remote-enable').hidden=true;
+        $('remote-link').value=url.href;showQR();$('remote-pairing').hidden=false;$('remote-enable').hidden=true;
         $('remote-share').hidden=!navigator.share;status(audio?'Ready to pair phone':'Ready to pair; TV audio not enabled. Use Test Buzzer on TV.');
       });
       p.on('connection',c=>{
@@ -31,7 +38,7 @@
           if(current!==epoch||!m||typeof m!=='object')return;
           if(!authenticated){
             if(m.type!=='hello'||m.key!==secret||connection){c.close();return;}
-            authenticated=true;clearTimeout(timeout);connection=c;status('Phone connected');send(c,{type:'state',state:state()});return;
+            authenticated=true;clearTimeout(timeout);connection=c;clearQR();status('Phone connected');send(c,{type:'state',state:state()});return;
           }
           if(connection!==c||m.type!=='command'||typeof m.id!=='string'||m.id.length>80)return;
           if(busy||Date.now()-last<150){send(c,{type:'ack',id:m.id,error:'Please wait before sending another command.',state:state()});return;}
@@ -40,7 +47,7 @@
           catch(e){send(c,{type:'ack',id:m.id,error:e.message,state:state()});}
           finally{if(current===epoch)busy=false;}
         });
-        c.on('close',()=>{clearTimeout(timeout);if(connection===c){connection=null;status('Phone disconnected — pairing link still available');}});
+        c.on('close',()=>{clearTimeout(timeout);if(connection===c){connection=null;showQR();status('Phone disconnected — pairing link still available');}});
         c.on('error',()=>{try{c.close();}catch{}});
       });
       p.on('error',e=>{if(current===epoch&&!connection)disable('Remote unavailable: '+(e.type||'connection error')+'. Try again.');});
