@@ -37,3 +37,4 @@
 .preset-panel .preset-actions{flex-wrap:wrap}
 .preset-panel .preset-restore{margin-top:10px;font-size:10px;background:transparent;color:#aaa}
 .preset-panel button:disabled,.preset-panel input:disabled,.preset-panel select:disabled{opacity:.45}
+.session-panel {margin-top:16px;} .session-stage{border:1px solid #383838;border-radius:6px;padding:12px;margin:12px 0;background:#111;} .session-stage strong{font-size:11px;letter-spacing:2px;color:#b7efbd;} .session-stage-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px;} .session-stage-fields label:first-child{grid-column:1/-1;} .session-stage-fields input,.session-panel select{width:100%;min-width:0;} #class-stage,#remote-class-stage{font-size:clamp(12px,2vw,22px);color:#ccc;margin-top:12px;letter-spacing:1px;overflow-wrap:anywhere;} #class-stage[hidden],#remote-class-stage[hidden]{display:none!important;} .tv #class-stage{font-size:2.3vh;}
