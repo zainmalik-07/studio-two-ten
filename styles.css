@@ -28,3 +28,12 @@
 
 /* Private, locally generated pairing QR */
 #remote-qr-panel{display:flex;align-items:center;gap:24px;flex-wrap:wrap;padding:20px 0}#remote-qr{width:min(320px,100%);flex:none;background:#fff;border-radius:6px;overflow:hidden}#remote-qr svg{display:block;width:100%;height:auto}#remote-qr-panel strong{font-size:15px;letter-spacing:2px}#remote-qr-panel p{font-size:13px;line-height:1.5}#remote-qr-panel>div:last-child{flex:1;min-width:160px}
+
+/* v1.4 training presets */
+.preset-panel{margin-top:20px;padding:16px;border:1px solid #333;border-radius:8px;background:#111;min-width:0}
+.preset-panel .heading{color:#b7efbd;margin-bottom:12px}
+.preset-panel select,.preset-panel input{display:block;width:100%;margin:7px 0 12px;background:#090909;color:#eee;border:1px solid #444;border-radius:5px;padding:12px;font:inherit;font-size:14px;text-align:left;min-width:0}
+.preset-panel .note{font-size:12px;line-height:1.5;color:#aaa;margin:10px 0}
+.preset-panel .preset-actions{flex-wrap:wrap}
+.preset-panel .preset-restore{margin-top:10px;font-size:10px;background:transparent;color:#aaa}
+.preset-panel button:disabled,.preset-panel input:disabled,.preset-panel select:disabled{opacity:.45}
