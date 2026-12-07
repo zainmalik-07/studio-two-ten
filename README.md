@@ -67,6 +67,46 @@ The optional remote uses PeerJS 1.5.5 from jsDelivr and its free public signalli
 
 Test before training: pair, start, pause, resume, skip to rest, verify 10-second visual and 3-second sound warnings, verify end buzzer, disconnect phone while timer runs, reconnect, reset, apply settings, and disable pairing.
 
+## v1.5.0 — Class Session Builder
+
+Introduces structured, multi-phase class planning on the main timer and instructor's mobile remote. Build an entire BJJ class once and run it automatically from warm-up to cool-down.
+
+### New Features
+
+- Create, update and delete up to 30 saved class templates, stored locally in the main display's browser.
+- Configure 1–20 ordered training phases per class, each with a named activity, round and rest durations, and 1–99 rounds.
+- Add, remove and reorder phases, or import existing training presets as phases. Unlimited presets import as one round; counts above 99 are capped at 99 and can be adjusted.
+- Live estimated class duration, including work intervals and rest between rounds within each phase.
+- Automatic progression between phases and completion after the final phase.
+- Main display shows the class name, current phase, phase progress and next activity when available; the mobile remote shows the current class and phase.
+- Full class builder on the paired mobile remote, with the main display as the source of truth.
+- Includes a 90-minute Evening BJJ class template.
+
+### Usage
+
+1. Under Class Session Builder, select Evening BJJ class or another saved session, click LOAD CLASS and then START.
+2. To create a class, click NEW DRAFT, enter a class name and add phases manually or use ADD PRESET AS PHASE.
+3. Edit activity names, round/rest times and round counts. Use the arrows to reorder phases and review the estimated duration.
+4. Click SAVE NEW, select the saved class and click LOAD CLASS. Use UPDATE or DELETE to manage existing templates.
+5. Use Start/Pause, Skip and Reset as usual. Reset returns to the first phase of the loaded class. Select STANDARD TIMER or load a training preset to return to normal round-timer mode.
+
+Rest is applied between rounds only, not after the final round of a phase. For a break between phases, add a separate one-round activity named Break with the desired duration. Class and preset configuration changes are locked during active or paused sessions; reset before making changes.
+
+### Compatibility and limitations
+
+- Retains the standard timer, training presets, QR pairing, mobile remote, Spotify Now Playing and existing audio cues.
+- No additional backend or hosting dependencies. Saved templates persist in the TV browser's local storage, not in the cloud; the loaded class and running timer state do not survive a reload.
+- At transitions without rest, the next timer begins immediately and the start signal follows the two-second end buzzer. Very short intervals may truncate or overlap signals. Spoken announcements are not included in this release.
+- Refresh both the TV and phone pages after deploying the update.
+
+### Validation
+
+The release notes record automated Node syntax checks and mocked timer state tests. Live browser, WebRTC and audio testing were not verified by those checks. Before using in class, test saving, editing, reordering, deleting and importing phases on both devices; persistence after reload; a short multi-phase class with rest; pause/resume, skip, completion and reset; return to standard mode; QR pairing, Spotify and audio cues.
+
+See [SESSION-UPDATE.md](SESSION-UPDATE.md) for the original update and acceptance-test notes.
+
+---
+
 ## v1.4.0 — Training Presets
 
 Introduces a configurable training preset system, allowing instructors to quickly switch between different training formats without manually adjusting timer settings before each session.
