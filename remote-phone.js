@@ -11,6 +11,13 @@
     const locked=!usable||snapshot.busy||(snapshot.started&&!snapshot.done);
     $('phone-start').disabled=!usable||snapshot.busy;$('phone-start').textContent=snapshot?.running?'PAUSE':snapshot?.started&&!snapshot.done?'RESUME':'START';
     $('phone-reset').disabled=!usable||snapshot.busy;$('phone-skip').disabled=!usable||snapshot.busy||!snapshot.started||snapshot.done;
+    $('phone-skip').textContent = snapshot?.className ? 'SKIP INTERVAL' : 'SKIP';
+    const canChangePhase = !!snapshot?.className && snapshot.started && !snapshot.done &&
+      Number.isInteger(snapshot.intervalId);
+    $('phone-phase-controls').hidden = !canChangePhase;
+    for (const action of ['extend', 'shorten', 'skip']) {
+      $('phone-phase-' + action).disabled = !canChangePhase || !usable || snapshot.busy;
+    }
     for(const k of ['work','rest','count','apply'])$('phone-'+k).disabled=locked||!!snapshot?.className;
     for(const k of ['sound','volume','audio'])$('phone-'+k).disabled=!usable||snapshot.busy;
     $('phone-test').disabled=!usable||snapshot.busy||snapshot.running;
@@ -37,6 +44,9 @@
   }
   function command(name,value){if(!snapshot||!conn?.open||pending||performance.now()-received>=2500)return;const cmd=R.random();pending={id:cmd,name,time:performance.now()};controls();try{conn.send({type:'command',id:cmd,name,value});}catch{close('Connection lost. Reconnect.');}}
   $('reconnect').onclick=connect;$('phone-start').onclick=()=>command(snapshot.running?'pause':'start');$('phone-skip').onclick=()=>command('skip');$('phone-reset').onclick=()=>{if(confirm('Reset the TV timer?'))command('reset');};
+  for (const action of ['extend', 'shorten', 'skip']) {
+    $('phone-phase-' + action).onclick = () => command('phase-' + action, snapshot?.intervalId);
+  }
   for(const k of ['work','rest','count'])$('phone-'+k).oninput=()=>dirty=true;
   for(const k of ['sound','volume'])$('phone-'+k).oninput=()=>audioDirty=true;
   $('phone-apply').onclick=()=>command('configure',{work:$('phone-work').value.trim(),rest:$('phone-rest').value.trim(),count:$('phone-count').value.trim()===''?null:Number($('phone-count').value)});
